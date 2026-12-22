@@ -20,6 +20,7 @@ docker compose ps             # db debe estar (healthy)
 
 - Panel: http://localhost:8080
 - API: http://localhost:8000/salud · http://localhost:8000/docs
+- Adminer (ver la base): http://localhost:8081 — servidor `db`, usuario `postgres`, la contraseña de tu `.env`
 
 ```bash
 docker compose logs api

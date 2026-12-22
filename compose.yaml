@@ -1,6 +1,7 @@
 services:
   web:
     build: ./web
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
@@ -10,6 +11,7 @@ services:
 
   api:
     build: ./api
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
@@ -21,6 +23,7 @@ services:
 
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
@@ -30,6 +33,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Reto opcional: visor web de la base. Abre el puerto 8081 (servidor: db, usuario: postgres)
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
 
 volumes:
   datos:
