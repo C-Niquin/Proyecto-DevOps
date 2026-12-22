@@ -1,0 +1,56 @@
+name: Rollback
+
+# Vuelve a una imagen anterior ya existente en ECR. Se lanza a mano:
+# Actions › Rollback › Run workflow › escribe la etiqueta (p. ej. v1-abc1234 o ci-12).
+on:
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Etiqueta de ECR a restaurar (p. ej. v1-abc1234 o ci-12)"
+        required: true
+        type: string
+      servicio:
+        description: "Qué servicio revertir"
+        required: true
+        type: choice
+        options: [api, web, ambos]
+        default: ambos
+
+jobs:
+  rollback:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write          # pase temporal OIDC, sin claves
+      contents: read
+    env:
+      EQUIPO: ${{ vars.EQUIPO }}
+      AWS_REGION: us-east-1
+      ETIQUETA: ${{ inputs.etiqueta }}      # por env, nunca interpolada en el script
+      SERVICIO: ${{ inputs.servicio }}
+    steps:
+      - name: Validar la etiqueta
+        run: |
+          if ! [[ "$ETIQUETA" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]; then
+            echo "Etiqueta no válida"; exit 1
+          fi
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Restaurar la imagen anterior
+        run: |
+          if [ "$SERVICIO" = "ambos" ]; then SERVICIOS="api web"; else SERVICIOS="$SERVICIO"; fi
+          for s in $SERVICIOS; do
+            # Falla (rojo) si la etiqueta no existe en ECR
+            aws ecr describe-images --repository-name "${EQUIPO}-${s}" --image-ids imageTag="$ETIQUETA" > /dev/null
+            aws lambda update-function-code \
+              --function-name "${EQUIPO}-${s}" \
+              --image-uri "${{ steps.ecr.outputs.registry }}/${EQUIPO}-${s}:${ETIQUETA}"
+            aws lambda wait function-updated --function-name "${EQUIPO}-${s}"
+            echo "Revertido ${EQUIPO}-${s} a ${ETIQUETA}" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Prueba de humo
+        run: curl -fsS --retry 5 --retry-delay 5 "${{ vars.URL_PANEL }}/version"

@@ -52,12 +52,11 @@ En *Settings › Secrets and variables › Actions › Variables* (no son secret
 
 Al crear las funciones Lambda, define `API_URL` de la función **web** con la URL de la función **api**.
 
-## Rollback
+## Operación y sustentación
 
-Volver a una imagen anterior etiquetada:
+- [docs/OPERACION.md](docs/OPERACION.md): etiquetas, rollback (workflow **Rollback** o a mano), aprobación, monitoreo y costos.
+- [docs/SUSTENTACION.md](docs/SUSTENTACION.md): guion por rol y preguntas probables.
 
-```bash
-aws lambda update-function-code --function-name equipoN-api \
-  --image-uri <registro>.dkr.ecr.us-east-1.amazonaws.com/equipoN-api:<etiqueta-anterior>
-aws lambda wait function-updated --function-name equipoN-api
-```
+## Rollback rápido
+
+Actions › **Rollback** › Run workflow › etiqueta de ECR (p. ej. `ci-12`) y servicio. Detalles en `docs/OPERACION.md`.

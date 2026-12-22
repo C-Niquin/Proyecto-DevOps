@@ -85,7 +85,11 @@ jobs:
     needs: publicar
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
-    # environment: produccion        # descomentar para exigir aprobación manual (sesión 8)
+    # Aprobación manual (sesión 8): crea el Environment "produccion" con Required reviewers y
+    # descomenta la línea siguiente. OJO: con "environment", el pase OIDC cambia su "sub" a
+    # repo:<org>/<repo>:environment:produccion. Pide al docente que el rol equipoN-deploy lo acepte
+    # (si solo confía en la rama main, el despliegue fallará con AssumeRoleWithWebIdentity).
+    # environment: produccion
     permissions:
       id-token: write          # pide el pase temporal a AWS
       contents: read
