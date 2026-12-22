@@ -1,0 +1,15 @@
+# Secretos: jamás al repositorio
+.env
+.env.*
+!.env.ejemplo
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store

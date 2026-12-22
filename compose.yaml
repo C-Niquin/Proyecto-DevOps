@@ -1,0 +1,35 @@
+services:
+  web:
+    build: ./web
+    ports:
+      - "8080:8080"
+    environment:
+      API_URL: http://api:8000/        # se llaman por nombre de servicio, no localhost
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy     # arrancado no es lo mismo que listo
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - datos:/var/lib/postgresql/data  # los datos sobreviven a "down" (no a "down -v")
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos:

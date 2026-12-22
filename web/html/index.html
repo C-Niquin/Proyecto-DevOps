@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de incubación</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:640px;margin:30px auto;padding:0 16px;color:#1b2440}
+  h1{margin-bottom:4px}
+  .badge{display:inline-block;background:#1f3a8a;color:#fff;border-radius:99px;padding:2px 12px;font-size:.85rem}
+  form{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+  input{padding:7px;border:1px solid #ccd;border-radius:6px;width:130px}
+  button{padding:7px 14px;border:0;border-radius:6px;background:#1f3a8a;color:#fff;cursor:pointer}
+  table{border-collapse:collapse;width:100%}
+  th,td{border-bottom:1px solid #e3e6f0;padding:6px;text-align:left}
+  .alerta{color:#b42318;font-weight:600}
+  #msg{color:#b42318}
+</style>
+</head>
+<body>
+<h1>Panel de incubación</h1>
+<span class="badge" id="version">versión …</span>
+
+<form id="f">
+  <input id="t" type="number" step="0.1" placeholder="Temperatura °C" required>
+  <input id="h" type="number" step="0.1" placeholder="Humedad %" required>
+  <button>Registrar lectura</button>
+</form>
+<p id="msg"></p>
+
+<table>
+  <thead><tr><th>#</th><th>Temp</th><th>Humedad</th><th>Estado</th></tr></thead>
+  <tbody id="filas"></tbody>
+</table>
+
+<script>
+const msg = document.getElementById('msg');
+async function cargar() {
+  const r = await fetch('api/lecturas');
+  if (!r.ok) { msg.textContent = 'API/base de datos no disponible (' + r.status + ')'; return; }
+  msg.textContent = '';
+  const datos = await r.json();
+  document.getElementById('filas').innerHTML = datos.map(d =>
+    `<tr><td>${d.id}</td><td>${d.temperatura}</td><td>${d.humedad}</td>` +
+    `<td class="${d.alerta ? 'alerta' : ''}">${d.alerta ? 'ALERTA' : 'normal'}</td></tr>`).join('');
+}
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await fetch('api/lecturas', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({temperatura: +t.value, humedad: +h.value})
+  });
+  if (!r.ok) msg.textContent = 'Error al guardar (' + r.status + ')';
+  e.target.reset(); cargar();
+});
+fetch('version').then(r => r.text()).then(v => document.getElementById('version').textContent = 'versión ' + v);
+cargar();
+</script>
+</body>
+</html>

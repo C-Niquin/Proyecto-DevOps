@@ -1,0 +1,21 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    # Versión desplegada (la muestra la insignia del panel)
+    location = /version {
+        default_type text/plain;
+        return 200 "${APP_VERSION}";
+    }
+
+    # El navegador solo habla con el frontend; este reenvía a la API
+    location /api/ {
+        proxy_pass ${API_URL};
+        proxy_set_header Host $proxy_host;
+        proxy_ssl_server_name on;
+    }
+}
